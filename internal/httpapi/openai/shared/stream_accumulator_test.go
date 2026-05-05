@@ -1,9 +1,11 @@
 package shared
 
 import (
+	"encoding/json"
 	"testing"
 
 	"ds2api/internal/sse"
+	"ds2api/internal/toolcall"
 )
 
 func TestStreamAccumulatorAppliesThinkingAndTextDedupe(t *testing.T) {
@@ -111,5 +113,34 @@ func TestStreamAccumulatorStripsInlineCitationAndReferenceMarkers(t *testing.T) 
 	}
 	if len(result.Parts) != 1 || result.Parts[0].VisibleText != "广州天气 多云" {
 		t.Fatalf("unexpected parts: %#v", result.Parts)
+	}
+}
+
+func TestFormatFinalStreamToolCallsWithStableIDsRepairsSchemaArguments(t *testing.T) {
+	toolsRaw := []any{map[string]any{"function": map[string]any{
+		"name": "ReadFiles",
+		"parameters": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"paths": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+			},
+		},
+	}}}
+	out := FormatFinalStreamToolCallsWithStableIDs(
+		[]toolcall.ParsedToolCall{{Name: "ReadFiles", Input: map[string]any{"paths": "single"}}},
+		map[int]string{},
+		toolsRaw,
+	)
+	if len(out) != 1 {
+		t.Fatalf("expected one tool call, got %#v", out)
+	}
+	fn, _ := out[0]["function"].(map[string]any)
+	args := map[string]any{}
+	if err := json.Unmarshal([]byte(fn["arguments"].(string)), &args); err != nil {
+		t.Fatalf("decode stream arguments failed: %v", err)
+	}
+	paths, ok := args["paths"].([]any)
+	if !ok || len(paths) != 1 || paths[0] != "single" {
+		t.Fatalf("expected paths repaired to single-item array, got %#v", args["paths"])
 	}
 }

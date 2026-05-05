@@ -74,7 +74,75 @@ func repairPathLikeControlChars(m map[string]any) {
 
 func isPathLikeKey(key string) bool {
 	k := strings.ToLower(strings.TrimSpace(key))
-	return strings.Contains(k, "path") || strings.Contains(k, "file")
+	return strings.Contains(k, "path") || strings.Contains(k, "file") || strings.Contains(k, "dir")
+}
+
+func cleanPathLikeValue(s string) string {
+	cleaned := strings.TrimSpace(s)
+
+	if target, ok := markdownLinkTarget(cleaned); ok && looksPathLikeValue(target) {
+		cleaned = target
+	}
+
+	cleaned = trimTrailingPathExplanation(cleaned)
+	return trimPathDecorations(cleaned)
+}
+
+func trimPathDecorations(s string) string {
+	for {
+		before := s
+		s = strings.TrimSpace(s)
+		s = strings.Trim(s, "`\"'")
+		s = strings.TrimSpace(s)
+		if s == before {
+			return s
+		}
+	}
+}
+
+func markdownLinkTarget(s string) (string, bool) {
+	closeText := strings.Index(s, "](")
+	if !strings.HasPrefix(s, "[") || closeText < 0 || !strings.HasSuffix(s, ")") {
+		return "", false
+	}
+	return strings.TrimSpace(s[closeText+2 : len(s)-1]), true
+}
+
+func trimTrailingPathExplanation(s string) string {
+	idx := strings.LastIndex(s, " (")
+	if idx < 0 || !strings.HasSuffix(strings.TrimSpace(s), ")") {
+		return s
+	}
+	prefix := strings.TrimSpace(s[:idx])
+	prefix = strings.TrimRight(prefix, "`\"'")
+	if pathEndsWithFileExtension(prefix) {
+		return prefix
+	}
+	return s
+}
+
+func pathEndsWithFileExtension(s string) bool {
+	lastSlash := strings.LastIndexAny(s, `/\\`)
+	name := s[lastSlash+1:]
+	dot := strings.LastIndex(name, ".")
+	if dot <= 0 || dot == len(name)-1 {
+		return false
+	}
+	ext := name[dot+1:]
+	if len(ext) > 10 {
+		return false
+	}
+	for _, r := range ext {
+		if (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (r < '0' || r > '9') {
+			return false
+		}
+	}
+	return true
+}
+
+func looksPathLikeValue(s string) bool {
+	s = strings.TrimSpace(s)
+	return strings.HasPrefix(s, "/") || strings.HasPrefix(s, "./") || strings.HasPrefix(s, "../") || strings.Contains(s, `:\`) || strings.Contains(s, "/") || strings.Contains(s, `\`)
 }
 
 func containsControlRune(s string) bool {

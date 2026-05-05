@@ -74,7 +74,7 @@ func FormatFinalStreamToolCallsWithStableIDs(calls []toolcall.ParsedToolCall, id
 	if len(calls) == 0 {
 		return nil
 	}
-	normalizedCalls := toolcall.NormalizeParsedToolCallsForSchemas(calls, toolsRaw)
+	normalizedCalls := toolcall.RepairAndNormalizeParsedToolCallsForSchemas(calls, toolsRaw)
 	out := make([]map[string]any, 0, len(calls))
 	for i, c := range normalizedCalls {
 		callID := ""

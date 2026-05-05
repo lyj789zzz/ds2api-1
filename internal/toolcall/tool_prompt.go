@@ -30,6 +30,10 @@ RULES:
 10) If you call a tool, the first non-whitespace characters of that tool block must be exactly <|DSML|tool_calls>.
 11) Never omit the opening <|DSML|tool_calls> tag, even if you already plan to close with </|DSML|tool_calls>.
 12) Compatibility note: the runtime also accepts the legacy XML tags <tool_calls> / <invoke> / <parameter>, but prefer the DSML-prefixed form above.
+13) If you make a mistake in a tool call and get a validation error back, read the error message carefully. Fix ONLY what it says is wrong. Do not rewrite unrelated parts of the call.
+14) If a tool result starts with "Note:" or mentions a "default", that is informational — it is NOT an error. Continue the task.
+15) Choose the most specific tool that matches your intent. Example: use Read/Write/Edit for files, use Bash only for shell commands, use dedicated tools over generic ones.
+16) When using paired parameters (offset+limit, start+end), provide BOTH values together — half the pair often produces errors.
 
 PARAMETER SHAPES:
 - string => <|DSML|parameter name="x"><![CDATA[value]]></|DSML|parameter>
@@ -48,6 +52,12 @@ Wrong 2 — Markdown code fences:
 Wrong 3 — missing opening wrapper:
   <|DSML|invoke name="TOOL_NAME">...</|DSML|invoke>
   </|DSML|tool_calls>
+Wrong 4 — path wrapped in markdown code quotes:
+  <|DSML|parameter name="path">BACKTICK/foo/bar.txtBACKTICK</|DSML|parameter>
+Wrong 5 — path with explanatory text:
+  <|DSML|parameter name="path">/foo/bar.txt (the config file)</|DSML|parameter>
+Wrong 6 — number wrapped in quotes:
+  <|DSML|parameter name="limit">"30"</|DSML|parameter>
 
 Remember: The ONLY valid way to use tools is the <|DSML|tool_calls>...</|DSML|tool_calls> block at the end of your response.
 

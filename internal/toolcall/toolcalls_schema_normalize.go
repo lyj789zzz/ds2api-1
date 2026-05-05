@@ -6,6 +6,15 @@ import (
 )
 
 func NormalizeParsedToolCallsForSchemas(calls []ParsedToolCall, toolsRaw any) []ParsedToolCall {
+	return normalizeParsedToolCallsForSchemas(calls, toolsRaw)
+}
+
+func RepairAndNormalizeParsedToolCallsForSchemas(calls []ParsedToolCall, toolsRaw any) []ParsedToolCall {
+	repaired, _ := RepairParsedToolCallsWithSchemas(calls, toolsRaw)
+	return normalizeParsedToolCallsForSchemas(repaired, toolsRaw)
+}
+
+func normalizeParsedToolCallsForSchemas(calls []ParsedToolCall, toolsRaw any) []ParsedToolCall {
 	if len(calls) == 0 {
 		return calls
 	}

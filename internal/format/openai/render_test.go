@@ -179,6 +179,52 @@ func TestBuildResponseObjectWithToolCallsCoercesSchemaDeclaredStringArguments(t 
 	}
 }
 
+func TestBuildResponseObjectWithToolCallsRepairsSchemaArguments(t *testing.T) {
+	toolsRaw := []any{
+		map[string]any{
+			"type": "function",
+			"function": map[string]any{
+				"name": "ReadFiles",
+				"parameters": map[string]any{
+					"type": "object",
+					"properties": map[string]any{
+						"paths": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+						"limit": map[string]any{"type": "integer"},
+					},
+				},
+			},
+		},
+	}
+	obj := BuildResponseObjectWithToolCalls(
+		"resp_test",
+		"gpt-4o",
+		"prompt",
+		"",
+		"",
+		[]toolcall.ParsedToolCall{{
+			Name: "ReadFiles",
+			Input: map[string]any{
+				"paths": "[\"a\",\"b\"]",
+				"limit": "30",
+			},
+		}},
+		toolsRaw,
+	)
+	output, _ := obj["output"].([]any)
+	first, _ := output[0].(map[string]any)
+	args := map[string]any{}
+	if err := json.Unmarshal([]byte(first["arguments"].(string)), &args); err != nil {
+		t.Fatalf("decode response arguments failed: %v", err)
+	}
+	paths, ok := args["paths"].([]any)
+	if !ok || len(paths) != 2 || paths[0] != "a" || paths[1] != "b" {
+		t.Fatalf("expected response paths repaired to array, got %#v", args["paths"])
+	}
+	if args["limit"] != float64(30) {
+		t.Fatalf("expected response limit repaired to number, got %#v", args["limit"])
+	}
+}
+
 func TestBuildChatUsageForModelUsesConservativePromptCount(t *testing.T) {
 	prompt := strings.Repeat("上下文token ", 40)
 	usage := BuildChatUsageForModel("deepseek-v4-flash", prompt, "", "ok", 0)

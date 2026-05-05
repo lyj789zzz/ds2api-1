@@ -8,7 +8,7 @@ import (
 )
 
 func FormatOpenAIToolCalls(calls []ParsedToolCall, toolsRaw any) []map[string]any {
-	normalized := NormalizeParsedToolCallsForSchemas(calls, toolsRaw)
+	normalized := RepairAndNormalizeParsedToolCallsForSchemas(calls, toolsRaw)
 	out := make([]map[string]any, 0, len(calls))
 	for _, c := range normalized {
 		args, _ := json.Marshal(c.Input)
@@ -25,7 +25,7 @@ func FormatOpenAIToolCalls(calls []ParsedToolCall, toolsRaw any) []map[string]an
 }
 
 func FormatOpenAIStreamToolCalls(calls []ParsedToolCall, toolsRaw any) []map[string]any {
-	normalized := NormalizeParsedToolCallsForSchemas(calls, toolsRaw)
+	normalized := RepairAndNormalizeParsedToolCallsForSchemas(calls, toolsRaw)
 	out := make([]map[string]any, 0, len(calls))
 	for i, c := range normalized {
 		args, _ := json.Marshal(c.Input)

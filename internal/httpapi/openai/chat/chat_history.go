@@ -110,6 +110,22 @@ func extractAllMessages(messages []any) []chathistory.Message {
 		}
 		role := strings.ToLower(strings.TrimSpace(asString(msg["role"])))
 		content := strings.TrimSpace(prompt.NormalizeContent(msg["content"]))
+		if role == "assistant" {
+			if reasoning := extractReasoningForChatHistory(msg); reasoning != "" {
+				if content != "" {
+					content = "[reasoning_content]\n" + reasoning + "\n[/reasoning_content]\n\n" + content
+				} else {
+					content = "[reasoning_content]\n" + reasoning + "\n[/reasoning_content]"
+				}
+			}
+			if toolCalls := prompt.FormatToolCallsForPrompt(msg["tool_calls"]); toolCalls != "" {
+				if content != "" {
+					content = content + "\n\n" + toolCalls
+				} else {
+					content = toolCalls
+				}
+			}
+		}
 		if role == "" || content == "" {
 			continue
 		}
@@ -119,6 +135,27 @@ func extractAllMessages(messages []any) []chathistory.Message {
 		})
 	}
 	return out
+}
+
+func extractReasoningForChatHistory(msg map[string]any) string {
+	if v := asString(msg["reasoning_content"]); v != "" {
+		return v
+	}
+	if contentArr, ok := msg["content"].([]any); ok {
+		for _, item := range contentArr {
+			if m, ok := item.(map[string]any); ok {
+				switch strings.ToLower(strings.TrimSpace(asString(m["type"]))) {
+				case "reasoning", "thinking":
+					for _, key := range []string{"text", "thinking", "content"} {
+						if text := strings.TrimSpace(asString(m[key])); text != "" {
+							return text
+						}
+					}
+				}
+			}
+		}
+	}
+	return ""
 }
 
 func (s *chatHistorySession) progress(thinking, content string) {

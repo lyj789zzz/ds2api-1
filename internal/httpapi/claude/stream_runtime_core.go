@@ -195,7 +195,7 @@ func (s *claudeStreamRuntime) onParsed(parsed sse.LineResult) streamengine.Parse
 			if len(evt.ToolCalls) > 0 {
 				s.closeTextBlock()
 				s.toolCallsDetected = true
-				normalized := toolcall.NormalizeParsedToolCallsForSchemas(evt.ToolCalls, s.toolsRaw)
+				normalized := toolcall.RepairAndNormalizeParsedToolCallsForSchemas(evt.ToolCalls, s.toolsRaw)
 				for _, tc := range normalized {
 					idx := s.nextBlockIndex
 					s.nextBlockIndex++

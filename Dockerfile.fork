@@ -1,0 +1,5 @@
+FROM ghcr.io/cjackhwang/ds2api:v4.4.2
+USER root
+COPY ds2api_4.4.2_linux_amd64/ds2api /usr/local/bin/ds2api
+RUN chmod 755 /usr/local/bin/ds2api
+USER ds2api

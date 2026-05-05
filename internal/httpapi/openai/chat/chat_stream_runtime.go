@@ -11,6 +11,7 @@ import (
 	"ds2api/internal/promptcompat"
 	"ds2api/internal/sse"
 	streamengine "ds2api/internal/stream"
+	"ds2api/internal/toolcall"
 	"ds2api/internal/toolstream"
 )
 
@@ -248,8 +249,9 @@ func (s *chatStreamRuntime) finalize(finishReason string, deferEmptyOutput bool)
 	s.finalThinking = turn.Thinking
 	s.finalText = turn.Text
 	if len(turn.ToolCalls) > 0 && !s.toolCallsDoneEmitted {
+		repaired, _ := toolcall.RepairParsedToolCallsWithSchemas(turn.ToolCalls, s.toolsRaw)
 		s.sendDelta(map[string]any{
-			"tool_calls": formatFinalStreamToolCallsWithStableIDs(turn.ToolCalls, s.streamToolCallIDs, s.toolsRaw),
+			"tool_calls": formatFinalStreamToolCallsWithStableIDs(repaired, s.streamToolCallIDs, s.toolsRaw),
 		})
 		s.toolCallsEmitted = true
 		s.toolCallsDoneEmitted = true
@@ -260,8 +262,9 @@ func (s *chatStreamRuntime) finalize(finishReason string, deferEmptyOutput bool)
 				batch.flush()
 				s.toolCallsEmitted = true
 				s.toolCallsDoneEmitted = true
+				repaired, _ := toolcall.RepairParsedToolCallsWithSchemas(evt.ToolCalls, s.toolsRaw)
 				s.sendDelta(map[string]any{
-					"tool_calls": formatFinalStreamToolCallsWithStableIDs(evt.ToolCalls, s.streamToolCallIDs, s.toolsRaw),
+					"tool_calls": formatFinalStreamToolCallsWithStableIDs(repaired, s.streamToolCallIDs, s.toolsRaw),
 				})
 				s.resetStreamToolCallState()
 			}

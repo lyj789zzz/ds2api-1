@@ -1,17 +1,23 @@
 services:
-  ds2api:
-    image: ghcr.io/cjackhwang/ds2api:latest
-    container_name: ds2api
+  ds2api-1:
+    build:
+      context: .
+      dockerfile: Dockerfile.fork
+    container_name: ds2api-1
     restart: always
-    env_file:
-      - .env
+    user: "1005:1005"
+    networks:
+      - ds2api1_net
     ports:
-      # Host port is configurable via DS2API_HOST_PORT; container port stays fixed at 5001.
-      - "${DS2API_HOST_PORT:-6011}:5001"
+      - "6012:5001"
     volumes:
-      - ./config.json:/data/config.json   # 配置文件（持久化推荐路径）
+      - ./config.json:/data/config.json
     environment:
       - TZ=Asia/Shanghai
       - LOG_LEVEL=INFO
-      - DS2API_ADMIN_KEY=${DS2API_ADMIN_KEY:-ds2api}
+      - DS2API_ADMIN_KEY=${DS2API_ADMIN_KEY:-ds2api-1}
       - DS2API_CONFIG_PATH=/data/config.json
+networks:
+  ds2api1_net:
+    external: true
+    name: ds2api1_net

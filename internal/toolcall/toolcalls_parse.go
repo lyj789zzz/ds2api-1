@@ -60,6 +60,9 @@ func parseToolCallsDetailedXMLOnly(text string) ToolCallParseResult {
 		return result
 	}
 
+	trimmed = NormalizeChineseXMLTags(trimmed)
+	trimmed = RemapToolParameterNames(trimmed)
+
 	normalized, ok := normalizeDSMLToolCallMarkup(trimmed)
 	if !ok {
 		return result

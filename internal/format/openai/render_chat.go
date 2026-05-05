@@ -19,7 +19,8 @@ func BuildChatCompletionWithToolCalls(completionID, model, finalPrompt, finalThi
 	}
 	if len(detected) > 0 {
 		finishReason = "tool_calls"
-		messageObj["tool_calls"] = toolcall.FormatOpenAIToolCalls(detected, toolsRaw)
+		repaired, _ := toolcall.RepairParsedToolCallsWithSchemas(detected, toolsRaw)
+		messageObj["tool_calls"] = toolcall.FormatOpenAIToolCalls(repaired, toolsRaw)
 		messageObj["content"] = nil
 	}
 

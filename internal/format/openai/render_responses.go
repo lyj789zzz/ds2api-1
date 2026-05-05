@@ -78,7 +78,7 @@ func toResponsesFunctionCallItems(toolCalls []toolcall.ParsedToolCall, toolsRaw 
 	if len(toolCalls) == 0 {
 		return nil
 	}
-	normalizedCalls := toolcall.NormalizeParsedToolCallsForSchemas(toolCalls, toolsRaw)
+	normalizedCalls := toolcall.RepairAndNormalizeParsedToolCallsForSchemas(toolCalls, toolsRaw)
 	out := make([]any, 0, len(toolCalls))
 	for _, tc := range normalizedCalls {
 		if strings.TrimSpace(tc.Name) == "" {
